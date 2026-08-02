@@ -19,12 +19,12 @@ def run_comparative_barren_plateau_experiment():
     num_samples = 40
     p_edge = 0.5
     
-    print("=" * 65)
+    print("=" * 75)
     print("COMPARATIVE BARREN PLATEAU BENCHMARK (QAOA vs QNN)")
     print(f"Layers (p): {p_layers} | Samples per qubit count: {num_samples}")
-    print("=" * 65)
-    print(f"{'Qubits (N)':<12} | {'QAOA Grad Variance':<22} | {'QNN Grad Variance':<22}")
-    print("-" * 65)
+    print("=" * 75)
+    print(f"{'Qubits (N)':<12} | {'QAOA Grad Var':<18} | {'QNN (HE) Var':<18} | {'QNN (Dense) Var':<18}")
+    print("-" * 75)
     
     for n in qubit_counts:
         # 1. QAOA Gradient Variance
@@ -34,12 +34,15 @@ def run_comparative_barren_plateau_experiment():
         qaoa_grads = sample_gradients(qaoa_circuit, p_layers, num_samples=num_samples, seed=42)
         qaoa_var = calculate_gradient_variance(qaoa_grads, param_index=(0, 0))
         
-        # 2. QNN Gradient Variance
-        qnn_var = calculate_qnn_gradient_variance(n_qubits=n, n_layers=p_layers, num_samples=num_samples, seed=42)
+        # 2. QNN (Hardware Efficient) Gradient Variance
+        qnn_he_var = calculate_qnn_gradient_variance(n_qubits=n, n_layers=p_layers, num_samples=num_samples, seed=42, ansatz_type="hardware_efficient")
         
-        print(f"{n:<12d} | {qaoa_var:<22.6f} | {qnn_var:<22.6f}")
+        # 3. QNN (Dense Problem-Inspired) Gradient Variance
+        qnn_dense_var = calculate_qnn_gradient_variance(n_qubits=n, n_layers=p_layers, num_samples=num_samples, seed=42, ansatz_type="dense_problem_inspired")
         
-    print("=" * 65)
+        print(f"{n:<12d} | {qaoa_var:<18.6f} | {qnn_he_var:<18.6f} | {qnn_dense_var:<18.6f}")
+        
+    print("=" * 75)
     print("Experiment complete.")
 
 if __name__ == "__main__":

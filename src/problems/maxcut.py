@@ -31,14 +31,17 @@ def get_maxcut_hamiltonian(graph: nx.Graph) -> qml.Hamiltonian:
     """
     coeffs = []
     observables = []
+    num_edges = len(graph.edges)
     
-    for u, v in graph.edges:
-        coeffs.append(1.0)
-        observables.append(qml.PauliZ(u) @ qml.PauliZ(v))
-        
-    if not observables:
+    if num_edges == 0:
         # Edge case: empty graph
         return qml.Hamiltonian([0.0], [qml.Identity(0)])
+        
+    weight = 1.0 / num_edges
+    
+    for u, v in graph.edges:
+        coeffs.append(weight)
+        observables.append(qml.PauliZ(u) @ qml.PauliZ(v))
         
     return qml.Hamiltonian(coeffs, observables)
 

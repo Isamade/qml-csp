@@ -73,3 +73,29 @@ def get_qaoa_probs_circuit(n_qubits: int, p: int, cost_h: qml.Hamiltonian):
         return qml.probs(wires=range(n_qubits))
         
     return circuit
+
+def get_qaoa_state_circuit(n_qubits: int, p: int, cost_h: qml.Hamiltonian):
+    """
+    Creates a PennyLane QNode that returns the statevector of the QAOA circuit.
+    This is useful for computing fidelities and expressibility metrics.
+    """
+    mixer_coeffs = [1.0] * n_qubits
+    mixer_obs = [qml.PauliX(i) for i in range(n_qubits)]
+    mixer_h = qml.Hamiltonian(mixer_coeffs, mixer_obs)
+    
+    dev = qml.device('default.qubit', wires=n_qubits)
+    
+    @qml.qnode(dev, interface="autograd")
+    def circuit(params):
+        for i in range(n_qubits):
+            qml.Hadamard(wires=i)
+            
+        gammas = params[0]
+        betas = params[1]
+        
+        for layer in range(p):
+            qaoa_layer(gammas[layer], betas[layer], cost_h, mixer_h)
+            
+        return qml.state()
+        
+    return circuit

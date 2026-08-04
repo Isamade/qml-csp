@@ -32,16 +32,18 @@ def solve_maxcut_brute_force(graph: nx.Graph):
     # Select first optimal partition (note: bitwise complement is also optimal)
     return best_bitstrings[0], best_cut
 
-def extract_graph_features(graph: nx.Graph) -> np.ndarray:
+def extract_graph_features(graph: nx.Graph, include_adj: bool = False) -> np.ndarray:
     """
     Extracts a feature vector for a graph instance to feed into the QNN encoder.
     Uses normalized node degrees as primary node features.
+    If include_adj is True, appends the flattened upper triangle of the adjacency matrix.
     
     Args:
         graph: networkx Graph
+        include_adj: whether to include the flattened adjacency matrix
         
     Returns:
-        Feature array of shape (n_nodes,) with normalized node degrees scaled to [0, pi]
+        Feature array.
     """
     n_nodes = len(graph.nodes)
     degrees = np.array([deg for _, deg in graph.degree()], dtype=np.float32)
@@ -49,17 +51,24 @@ def extract_graph_features(graph: nx.Graph) -> np.ndarray:
     
     # Scale to [0, pi] for angle encoding
     features = (degrees / max_possible_deg) * np.pi
+    
+    if include_adj:
+        adj = nx.to_numpy_array(graph).astype(np.float32)
+        adj_flat = adj[np.triu_indices(n_nodes, k=1)]
+        features = np.concatenate([features, adj_flat])
+        
     return features
 
 class CSPMaxCutDataset(Dataset):
     """
     PyTorch Dataset containing Max-Cut graph instances, feature encodings, and optimal partitions.
     """
-    def __init__(self, num_instances: int = 100, n_nodes: int = 4, p_edge: float = 0.5, seed: int = 42):
+    def __init__(self, num_instances: int = 100, n_nodes: int = 4, p_edge: float = 0.5, seed: int = 42, include_adj: bool = False):
         super().__init__()
         self.num_instances = num_instances
         self.n_nodes = n_nodes
         self.p_edge = p_edge
+        self.include_adj = include_adj
         
         self.features = []
         self.targets = []
@@ -71,7 +80,7 @@ class CSPMaxCutDataset(Dataset):
         for idx in range(num_instances):
             g = generate_erdos_renyi_graph(n_nodes, p_edge, seed=int(seeds[idx]))
             opt_bitstring, _ = solve_maxcut_brute_force(g)
-            feat = extract_graph_features(g)
+            feat = extract_graph_features(g, include_adj=self.include_adj)
             
             self.graphs.append(g)
             self.features.append(feat)
